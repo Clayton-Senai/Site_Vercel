@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Matrículas{% endblock %}
+{% block crumb %}Matrículas{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Vínculos</div><h1>Matrículas</h1><p class="subtitle">Acompanhe inscrições e atualize o status.</p></div>
+  <a class="btn btn-primary" href="{% url 'matricula_nova' %}">＋ Nova matrícula</a>
+</div>
+<div class="table-card">
+  <form class="toolbar" method="get">
+    <div class="filters">
+      <select class="filter-select" name="status"><option value="">Todos os status</option>{% for valor,label in status_choices %}<option value="{{ valor }}" {% if status == valor %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      <button class="btn btn-light">Filtrar</button>
+    </div>
+    <span class="secondary-text">{{ pagina.paginator.count }} matrícula(s)</span>
+  </form>
+  <div class="table-scroll"><table class="matricula-table">
+    <thead><tr><th>Aluno</th><th>Curso</th><th>Data</th><th>Status</th><th>Presença (mín. 75%)</th><th>Resultado</th><th>Ações</th></tr></thead>
+    <tbody>
+    {% for m in pagina %}<tr>
+      <td data-label="Aluno"><div class="primary-text">{{ m.aluno.nome }}</div><div class="secondary-text">{{ m.aluno.codigo_matricula }}</div></td>
+      <td data-label="Curso">{{ m.curso.nome }}</td><td data-label="Data">{{ m.data_matricula|date:'d/m/Y' }}</td>
+      <td data-label="Status"><span class="badge {% if m.status == 'ATIVA' %}badge-active{% elif m.status == 'CONCLUIDA' %}badge-done{% else %}badge-cancelled{% endif %}">{{ m.get_status_display }}</span></td>
+      <td data-label="Presença mínima (75%)">{% if m.total_frequencias %}<div class="attendance-summary"><strong>{{ m.percentual_presenca }}%</strong><span class="badge {% if m.presenca_minima_atingida %}badge-approved{% else %}badge-reproved{% endif %}">{% if m.presenca_minima_atingida %}SIM{% else %}NÃO{% endif %}</span><small>{{ m.frequencias_presentes }}/{{ m.total_frequencias }} aulas</small></div>{% else %}<span class="badge badge-in-progress">SEM REGISTRO</span>{% endif %}</td>
+      <td data-label="Resultado">{% if m.status == 'CONCLUIDA' and m.presenca_minima_atingida %}<span class="badge badge-approved">APROVADO</span>{% elif m.status == 'CONCLUIDA' %}<span class="badge badge-reproved">REPROVADO</span>{% elif m.status == 'CANCELADA' %}<span class="badge badge-cancelled">CANCELADA</span>{% else %}<span class="badge badge-in-progress">EM ANDAMENTO</span>{% endif %}</td>
+      <td data-label="Ações"><div class="actions">
+        {% if m.status == 'CONCLUIDA' and m.presenca_minima_atingida %}<a class="btn btn-ghost" href="{% url 'matricula_certificado' m.pk %}">▤ Certificado</a>{% endif %}
+        <a class="btn btn-ghost" href="{% url 'frequencias_lista' %}">✓ Frequência</a>
+        <form class="inline-form" method="post" action="{% url 'matricula_status' m.pk %}">{% csrf_token %}<select aria-label="Status da matrícula de {{ m.aluno.nome }}" name="status" class="inline-select" onchange="this.form.submit()">{% for valor,label in status_choices %}<option value="{{ valor }}" {% if m.status == valor %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></form>
+        <form class="inline-form" method="post" action="{% url 'matricula_excluir' m.pk %}" onsubmit="return confirm('Remover esta matrícula?')">{% csrf_token %}<button class="btn btn-danger">Excluir</button></form>
+      </div></td>
+    </tr>{% empty %}<tr><td colspan="7"><div class="empty"><div class="empty-icon">▣</div>Nenhuma matrícula encontrada.</div></td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% if pagina.paginator.num_pages > 1 %}<div class="pagination"><span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span><span>{% if pagina.has_previous %}<a href="?status={{ status }}&page={{ pagina.previous_page_number }}">← Anterior</a>{% endif %}{% if pagina.has_next %}<a href="?status={{ status }}&page={{ pagina.next_page_number }}">Próxima →</a>{% endif %}</span></div>{% endif %}
+</div>
+{% endblock %}

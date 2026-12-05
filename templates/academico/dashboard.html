@@ -1,0 +1,237 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Dashboard{% endblock %}
+{% block crumb %}Dashboard{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.3.0/dist/maplibre-gl.css">
+{% endblock %}
+{% block content %}
+<section class="dashboard-hero">
+  <div class="dashboard-hero-copy">
+    <span class="dashboard-kicker">ESCOLA SENAI ROBERTO MANGE</span>
+    <h1>Dashboard acadêmico</h1>
+    <p>Acompanhe alunos, cursos, matrículas e resultados em um só lugar.</p>
+    <a class="btn dashboard-hero-button" href="{% url 'matricula_nova' %}">＋ Nova matrícula</a>
+  </div>
+  <img class="dashboard-senai-logo" src="{% static 'senai-fiesp-logo.png' %}" alt="Logo SENAI São Paulo">
+</section>
+
+<form class="dashboard-filters panel dashboard-panel" method="get" aria-label="Filtros do dashboard">
+  <div class="panel-head"><div><span class="dashboard-panel-kicker">CONSULTA</span><h2>Filtrar indicadores</h2></div><a class="dashboard-text-link" href="{% url 'dashboard' %}">Limpar filtros</a></div>
+  {% if filtros_erro %}<p class="filter-error" role="alert">{{ filtros_erro }}</p>{% endif %}
+  <div class="dashboard-filter-fields">
+    <label>Matrícula de<input type="date" name="inicio" value="{{ filtros.inicio }}"></label>
+    <label>Matrícula até<input type="date" name="fim" value="{{ filtros.fim }}"></label>
+    <label>Curso<select name="curso"><option value="">Todos os cursos</option>{% for curso in cursos_filtro %}<option value="{{ curso.pk }}" {% if filtros.curso == curso.pk|stringformat:'s' %}selected{% endif %}>{{ curso.nome }}</option>{% endfor %}</select></label>
+    <label>Status<select name="status"><option value="">Todos os status</option>{% for valor,label in status_choices %}<option value="{{ valor }}" {% if filtros.status == valor %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label>Município<select name="municipio"><option value="">Toda a RMC</option>{% for valor,label in municipio_choices %}<option value="{{ valor }}" {% if filtros.municipio == valor %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <div class="dashboard-filter-actions"><button class="btn btn-primary" type="submit">Aplicar</button><button class="btn btn-light" type="submit" formaction="{% url 'dashboard_exportar' %}">Exportar Excel</button></div>
+  </div>
+</form>
+
+<section class="stats dashboard-stats" aria-label="Indicadores acadêmicos">
+  <article class="stat-card dashboard-stat dashboard-stat-blue">
+    <div class="stat-top">Alunos cadastrados<span class="stat-icon">♙</span></div>
+    <div class="stat-number">{{ total_alunos }}</div>
+    <div class="stat-note">Pessoas na base acadêmica</div>
+  </article>
+  <article class="stat-card dashboard-stat dashboard-stat-purple">
+    <div class="stat-top">Matrículas registradas<span class="stat-icon">▣</span></div>
+    <div class="stat-number">{{ total_matriculas }}</div>
+    <div class="stat-note">{{ matriculas_ativas }} em andamento</div>
+  </article>
+  <article class="stat-card dashboard-stat dashboard-stat-green">
+    <div class="stat-top">Aprovados<span class="stat-icon">✓</span></div>
+    <div class="stat-number">{{ aprovadas }}</div>
+    <div class="stat-note">Concluíram com presença mínima</div>
+  </article>
+  <article class="stat-card dashboard-stat dashboard-stat-red">
+    <div class="stat-top">Reprovados<span class="stat-icon">!</span></div>
+    <div class="stat-number">{{ reprovadas }}</div>
+    <div class="stat-note">Concluíram sem presença mínima</div>
+  </article>
+  <article class="stat-card dashboard-stat dashboard-stat-red">
+    <div class="stat-top">Canceladas<span class="stat-icon">↶</span></div>
+    <div class="stat-number">{{ matriculas_canceladas }}</div>
+    <div class="stat-note">Matrículas encerradas</div>
+  </article>
+  <article class="stat-card dashboard-stat dashboard-stat-blue">
+    <div class="stat-top">Cursos ativos<span class="stat-icon">▤</span></div>
+    <div class="stat-number">{{ cursos_ativos }}<small> / {{ total_cursos }}</small></div>
+    <div class="stat-note">Disponíveis para matrícula</div>
+  </article>
+  <article class="stat-card dashboard-stat dashboard-stat-green">
+    <div class="stat-top">Taxa de aprovação<span class="stat-icon">％</span></div>
+    <div class="stat-number">{{ taxa_aprovacao }}%</div>
+    <div class="stat-note">Entre alunos concluintes</div>
+  </article>
+</section>
+
+<section class="panel dashboard-panel regional-panel">
+  <div class="panel-head">
+    <div><span class="dashboard-panel-kicker">REGIÃO METROPOLITANA DE CAMPINAS</span><h2>Candidatos por município</h2></div>
+    <span class="regional-total">{{ total_alunos_rmc }} cadastrados</span>
+  </div>
+  <div class="rmc-map-layout">
+    <div id="rmc-map" class="rmc-map-frame" role="application" aria-label="Mapa interativo da Região Metropolitana de Campinas"></div>
+    <div>
+      <div class="rmc-selected-city"><strong id="rmc-selected-name">Selecione um município</strong><span id="rmc-selected-total">Clique em um marcador ou cidade no mapa.</span></div>
+      <div id="rmc-student-list" class="rmc-student-list" aria-live="polite"></div>
+      <div class="rmc-city-list" aria-label="Quantidade de candidatos por município">
+      {% for municipio in municipios_mapa %}
+        <button type="button" class="rmc-city-row {% if municipio.total %}has-candidates{% endif %}" data-municipio="{{ municipio.codigo }}"><span class="rmc-city-dot"></span><span>{{ municipio.nome }}</span><strong>{{ municipio.total }}</strong></button>
+      {% endfor %}
+      </div>
+    </div>
+  </div>
+  <section class="rmc-pie-section" aria-labelledby="regional-pie-title">
+    <div class="panel-head">
+      <div><span class="dashboard-panel-kicker">DISTRIBUIÇÃO REGIONAL</span><h2 id="regional-pie-title">Alunos por região</h2></div>
+      <span class="regional-total">{{ total_alunos_rmc }} alunos</span>
+    </div>
+    <div class="rmc-pie-layout">
+      <div class="rmc-pie" style="background:{{ pizza_regional }}" role="img" aria-label="Gráfico de pizza com a distribuição de {{ total_alunos_rmc }} alunos entre os municípios da RMC">
+        <div><strong>{{ total_alunos_rmc }}</strong><span>alunos</span></div>
+      </div>
+      <div class="rmc-pie-legend" aria-label="Distribuição por município">
+        {% for municipio in municipios_mapa %}
+          <button type="button" class="rmc-pie-item" data-municipio="{{ municipio.codigo }}" title="Ver alunos de {{ municipio.nome }} no mapa">
+            <i style="--region-color:{{ municipio.cor }}"></i><span>{{ municipio.nome }}</span><strong>{{ municipio.total }}</strong><small>{{ municipio.percentual }}%</small>
+          </button>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  <p class="dashboard-footnote">Selecione um município para ver os alunos cadastrados. Os marcadores usam o centro aproximado da cidade; pontos não representam residências.</p>
+</section>
+
+<section class="dashboard-analytics">
+  <article class="panel dashboard-panel course-panel">
+    <div class="panel-head">
+      <div><span class="dashboard-panel-kicker">DISTRIBUIÇÃO</span><h2>Alunos por curso</h2></div>
+      <a class="dashboard-text-link" href="{% url 'cursos_lista' %}">Ver cursos →</a>
+    </div>
+    {% for curso in cursos_com_matriculas %}
+      <div class="course-stat-row">
+        <div class="course-stat-label"><span>{{ curso.nome }}</span><strong>{{ curso.total_matriculas }}</strong></div>
+        <div class="course-stat-track"><span style="width:{{ curso.percentual_matriculas }}%"></span></div>
+        <div class="course-stat-meta">{{ curso.get_categoria_display }} · {{ curso.carga_horaria }} horas</div>
+      </div>
+    {% empty %}
+      <div class="empty">Cadastre matrículas para visualizar a distribuição por curso.</div>
+    {% endfor %}
+  </article>
+
+  <article class="panel dashboard-panel outcome-panel">
+    <div class="panel-head">
+      <div><span class="dashboard-panel-kicker">DESEMPENHO</span><h2>Resultado dos concluintes</h2></div>
+    </div>
+    <div class="outcome-content">
+      <div class="outcome-donut" style="--approval-rate:{{ taxa_aprovacao }}%" role="img" aria-label="{{ taxa_aprovacao }}% de aprovação">
+        <div><strong>{{ taxa_aprovacao }}%</strong><span>aprovados</span></div>
+      </div>
+      <div class="outcome-legend">
+        <div><i class="legend-dot approved-dot"></i><span>Aprovados</span><strong>{{ aprovadas }}</strong></div>
+        <div><i class="legend-dot reproved-dot"></i><span>Reprovados</span><strong>{{ reprovadas }}</strong></div>
+        <div><i class="legend-dot completed-dot"></i><span>Concluídos</span><strong>{{ matriculas_concluidas }}</strong></div>
+      </div>
+    </div>
+    <p class="dashboard-footnote">A aprovação considera presença mínima de 75%.</p>
+  </article>
+</section>
+
+<section class="dashboard-lower">
+  <article class="panel dashboard-panel recent-panel">
+    <div class="panel-head">
+      <div><span class="dashboard-panel-kicker">ATIVIDADE</span><h2>Matrículas recentes</h2></div>
+      <a class="dashboard-text-link" href="{% url 'matriculas_lista' %}">Ver todas →</a>
+    </div>
+    {% for m in ultimas_matriculas %}
+      <div class="row-link dashboard-recent-row">
+        <div class="person"><span class="mini-avatar">{{ m.aluno.nome|first|upper }}</span><div><div class="primary-text">{{ m.aluno.nome }}</div><div class="secondary-text">{{ m.curso.nome }} · {{ m.data_matricula|date:'d/m/Y' }}</div></div></div>
+        <span class="badge {% if m.status == 'ATIVA' %}badge-active{% elif m.status == 'CONCLUIDA' and m.presenca_minima_atingida %}badge-approved{% elif m.status == 'CONCLUIDA' %}badge-reproved{% else %}badge-cancelled{% endif %}">{% if m.resultado == 'APROVADO' or m.resultado == 'REPROVADO' %}{{ m.resultado }}{% else %}{{ m.get_status_display }}{% endif %}</span>
+      </div>
+    {% empty %}
+      <div class="empty">Ainda não há matrículas.</div>
+    {% endfor %}
+  </article>
+
+  <article class="panel dashboard-panel quick-panel">
+    <div class="panel-head"><div><span class="dashboard-panel-kicker">ATALHOS</span><h2>Acesso rápido</h2></div></div>
+    <a class="dashboard-quick-link" href="{% url 'aluno_novo' %}"><span class="dashboard-quick-icon">♙</span><span><strong>Cadastrar aluno</strong><small>Adicionar à base acadêmica</small></span><b>→</b></a>
+    <a class="dashboard-quick-link" href="{% url 'curso_novo' %}"><span class="dashboard-quick-icon">▤</span><span><strong>Criar curso</strong><small>Adicionar uma nova formação</small></span><b>→</b></a>
+    <a class="dashboard-quick-link" href="{% url 'matricula_nova' %}"><span class="dashboard-quick-icon">▣</span><span><strong>Fazer matrícula</strong><small>Vincular aluno e curso</small></span><b>→</b></a>
+  </article>
+</section>
+{% endblock %}
+{% block extra_scripts %}
+{{ municipios_mapa|json_script:"rmc-data" }}
+<script type="importmap">
+{"imports":{"leaflet":"https://unpkg.com/leaflet@1.9.4/dist/leaflet-src.esm.js","maplibre-gl":"https://unpkg.com/maplibre-gl@6.3.0/dist/maplibre-gl.mjs"}}
+</script>
+<script type="module">
+import * as L from 'leaflet';
+import { maplibreGL } from 'https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/dist/leaflet-maplibre-gl.mjs';
+(() => {
+  const data = JSON.parse(document.getElementById('rmc-data').textContent);
+  const mapNode = document.getElementById('rmc-map');
+  if (!mapNode) {
+    mapNode.innerHTML = '<p class="rmc-map-fallback">Não foi possível carregar o mapa. Confira a conexão com a internet.</p>';
+    return;
+  }
+  const map = L.map(mapNode, { scrollWheelZoom: false }).setView([-22.88, -47.08], 9);
+  const basemap = maplibreGL({ style: 'https://tiles.openfreemap.org/styles/liberty' }).addTo(map);
+  const showMapError = () => {
+    mapNode.dataset.mapError = 'true';
+    if (!mapNode.querySelector('.leaflet-tile-error')) {
+      const notice = document.createElement('div');
+      notice.className = 'leaflet-tile-error';
+      notice.textContent = 'O mapa-base não respondeu. Os marcadores continuam disponíveis.';
+      mapNode.append(notice);
+    }
+  };
+  basemap.getMaplibreMap().on('error', (event) => {
+    if (event?.error) showMapError();
+  });
+  basemap.getMaplibreMap().on('load', () => {
+    mapNode.dataset.mapError = 'false';
+    mapNode.querySelector('.leaflet-tile-error')?.remove();
+  });
+  const markers = new Map();
+  const listNode = document.getElementById('rmc-student-list');
+  function selectCity(city) {
+    document.getElementById('rmc-selected-name').textContent = city.nome;
+    document.getElementById('rmc-selected-total').textContent = `${city.total} aluno(s) cadastrado(s)`;
+    listNode.replaceChildren();
+    if (!city.alunos.length) {
+      const empty = document.createElement('p'); empty.className = 'empty'; empty.textContent = 'Nenhum aluno cadastrado neste município.'; listNode.append(empty);
+    } else {
+      city.alunos.forEach(name => {
+        const row = document.createElement('a'); row.className = 'rmc-student-link';
+        row.href = `/alunos/?busca=${encodeURIComponent(name)}`;
+        const initial = document.createElement('span'); initial.className = 'mini-avatar'; initial.textContent = name.slice(0, 1).toUpperCase();
+        const label = document.createElement('strong'); label.textContent = name;
+        row.append(initial, label); listNode.append(row);
+      });
+    }
+    document.querySelectorAll('.rmc-city-row').forEach(button => button.classList.toggle('selected', button.dataset.municipio === city.codigo));
+  }
+  data.forEach(city => {
+    const marker = L.circleMarker([city.latitude, city.longitude], {
+      radius: Math.max(8, Math.min(18, 7 + city.total * 1.3)),
+      color: '#fff', weight: 2, fillColor: city.total ? '#e30613' : '#53657a', fillOpacity: .88
+    }).addTo(map);
+    marker.bindTooltip(`${city.nome}: ${city.total} aluno(s)`);
+    marker.on('click', () => selectCity(city));
+    markers.set(city.codigo, marker);
+  });
+  document.querySelectorAll('.rmc-city-row, .rmc-pie-item').forEach(button => button.addEventListener('click', () => {
+    const city = data.find(item => item.codigo === button.dataset.municipio);
+    if (city) { map.flyTo([city.latitude, city.longitude], 11, { duration: .5 }); selectCity(city); markers.get(city.codigo).openTooltip(); }
+  }));
+  const firstWithStudents = data.find(city => city.total);
+  if (firstWithStudents) selectCity(firstWithStudents);
+})();
+</script>
+{% endblock %}

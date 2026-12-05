@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Cursos{% endblock %}
+{% block crumb %}Cursos{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Formação profissional</div><h1>Cursos</h1><p class="subtitle">Tecnologia, indústria e gestão — encontre a próxima habilidade.</p></div><a class="btn btn-primary" href="{% url 'curso_novo' %}">＋ Novo curso</a></div>
+<div class="course-tabs">
+  <a class="course-tab {% if not categoria %}selected{% endif %}" href="?ativo={{ ativo }}">Todos <span>{{ pagina.paginator.count }}</span></a>
+  {% for valor,label in categorias %}<a class="course-tab {% if categoria == valor %}selected{% endif %}" href="?categoria={{ valor }}&ativo={{ ativo }}">{{ label }}</a>{% endfor %}
+</div>
+<div class="table-card">
+  <form class="toolbar" method="get"><input type="hidden" name="categoria" value="{{ categoria }}"><div class="filters"><select class="filter-select" name="ativo"><option value="" {% if ativo == '' %}selected{% endif %}>Todos os status</option><option value="true" {% if ativo == 'true' %}selected{% endif %}>Ativos</option><option value="false" {% if ativo == 'false' %}selected{% endif %}>Inativos</option></select><button class="btn btn-light">Filtrar</button></div><span class="secondary-text">{{ pagina.paginator.count }} curso(s)</span></form>
+  <div class="table-scroll"><table><thead><tr><th>Curso</th><th>Área</th><th>Professor</th><th>Horário da turma</th><th>Status</th><th>Ações</th></tr></thead><tbody>
+  {% for c in pagina %}<tr><td><div class="primary-text">{{ c.nome }}</div><div class="secondary-text">{{ c.carga_horaria }}h · {{ c.descricao|default:'Sem descrição'|truncatechars:55 }}</div></td><td><span class="area-pill area-{{ c.categoria|lower }}">{{ c.get_categoria_display }}</span></td><td>{{ c.professor_responsavel|default:'A definir' }}</td><td>{{ c.horario_turma|default:'A definir' }}</td><td><span class="badge {% if c.ativo %}badge-active{% else %}badge-inactive{% endif %}">{% if c.ativo %}Ativo{% else %}Inativo{% endif %}</span></td><td><div class="actions"><a class="btn btn-ghost" href="{% url 'curso_alunos' c.pk %}">Alunos</a><a class="btn btn-light" href="{% url 'curso_editar' c.pk %}">Editar</a><form class="inline-form" method="post" action="{% url 'curso_excluir' c.pk %}" onsubmit="return confirm('Excluir este curso?')">{% csrf_token %}<button class="btn btn-danger">Excluir</button></form></div></td></tr>
+  {% empty %}<tr><td colspan="6"><div class="empty"><div class="empty-icon">▤</div>Nenhum curso nesta área ainda.</div></td></tr>{% endfor %}
+  </tbody></table></div>
+  {% if pagina.paginator.num_pages > 1 %}<div class="pagination"><span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span><span>{% if pagina.has_previous %}<a href="?categoria={{ categoria }}&ativo={{ ativo }}&page={{ pagina.previous_page_number }}">← Anterior</a>{% endif %}{% if pagina.has_next %}<a href="?categoria={{ categoria }}&ativo={{ ativo }}&page={{ pagina.next_page_number }}">Próxima →</a>{% endif %}</span></div>{% endif %}
+</div>
+{% endblock %}

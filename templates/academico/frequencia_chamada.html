@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Chamada · {{ aula.curso.nome }}{% endblock %}
+{% block crumb %}Frequência{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Chamada da turma</div><h1>{{ aula.curso.nome }}</h1><p class="subtitle">{{ aula.data|date:'l, d/m/Y' }}{% if aula.conteudo %} · {{ aula.conteudo }}{% endif %}</p></div>
+  <a class="btn btn-light" href="{% url 'frequencias_lista' %}">← Todas as aulas</a>
+</div>
+<section class="table-card attendance-roster">
+  <form method="post">
+    {% csrf_token %}
+    <div class="attendance-guidance"><strong>{{ chamada|length }} aluno(s) nesta chamada</strong><span>Marque os presentes. Alunos desmarcados serão registrados como falta.</span><span>{{ marcadas }} de {{ chamada|length }} já registrados</span></div>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Aluno</th><th>Código</th><th>Presença nesta aula</th><th>Frequência acumulada</th></tr></thead>
+      <tbody>
+        {% for registro in chamada %}<tr>
+          <td><strong>{{ registro.matricula.aluno.nome }}</strong></td>
+          <td>{{ registro.matricula.aluno.codigo_matricula }}</td>
+          <td><label class="attendance-checkbox"><input type="checkbox" name="presentes" value="{{ registro.matricula_id }}" {% if registro.presente %}checked{% endif %}><span>Presente</span></label></td>
+          <td>{% with percentual=registro.matricula.percentual_presenca %}{% if percentual != None %}<strong>{{ percentual }}%</strong>{% else %}<span class="secondary-text">Sem chamada registrada</span>{% endif %}{% endwith %}</td>
+        </tr>{% empty %}<tr><td colspan="4"><div class="empty">Esta aula não tem alunos associados.</div></td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+    {% if chamada %}<div class="attendance-save"><button class="btn btn-primary" type="submit">Salvar chamada</button><a class="btn btn-light" href="{% url 'frequencias_lista' %}">Voltar</a></div>{% endif %}
+  </form>
+</section>
+<p class="dashboard-footnote attendance-note">A presença mínima é calculada automaticamente com base nas aulas registradas. É necessário atingir 75% ou mais para aprovação e emissão do certificado.</p>
+{% endblock %}

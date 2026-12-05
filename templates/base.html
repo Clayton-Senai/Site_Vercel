@@ -1,0 +1,250 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}Painel{% endblock %} · Escola SENAI Roberto Mange</title>
+  <link rel="stylesheet" href="{% static 'app.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+<div class="cognitive-watermark" aria-hidden="true">
+  <svg id="watermark-scene" class="watermark-scene" focusable="false" aria-hidden="true"></svg>
+</div>
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{% url 'dashboard' %}">
+      <img class="brand-logo" src="{% static 'senai-fiesp-logo.png' %}" alt="SENAI · FIESP · SESI · IRS">
+      <span class="brand-name">Escola SENAI<small>ROBERTO MANGE</small></span>
+    </a>
+    <div class="nav-label nav-main-label">Menu principal</div>
+    <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><span class="nav-icon">▦</span> Visão geral</a>
+    <a class="nav-link {% if 'aluno' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'alunos_lista' %}"><span class="nav-icon">♙</span> Alunos</a>
+    <a class="nav-link {% if 'curso' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'cursos_lista' %}"><span class="nav-icon">▤</span> Cursos</a>
+    <a class="nav-link {% if 'matricula' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'matriculas_lista' %}"><span class="nav-icon">▣</span> Matrículas</a>
+    <a class="nav-link {% if 'frequencia' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'frequencias_lista' %}"><span class="nav-icon">✓</span> Frequência</a>
+    <div class="nav-label" style="margin-top:18px">Desenvolvedor</div>
+    <a class="nav-link" href="{% url 'swagger-ui' %}"><span class="nav-icon">⌘</span> API Swagger</a>
+    <div class="side-bottom">Escola SENAI “Roberto Mange”<br>Gestão acadêmica</div>
+  </aside>
+  <main class="main">
+    <div class="brand-ribbon" role="region" aria-label="SENAI criando o futuro">
+      <p class="sr-only">SENAI — Criando o futuro</p>
+      <div class="brand-ribbon__track" aria-hidden="true">
+        <span>SENAI <i>•</i> CRIANDO O FUTURO</span>
+        <span>SENAI <i>•</i> CRIANDO O FUTURO</span>
+      </div>
+    </div>
+    <header class="topbar">
+      <button class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')" aria-label="Abrir menu">☰</button>
+      <div class="crumb">Escola SENAI “Roberto Mange” <span style="color:#b8c3ce">/</span> <strong>{% block crumb %}Painel{% endblock %}</strong></div>
+      <div class="top-actions">
+        <label class="sr-only" for="theme-select">Escolher tema</label>
+        <select id="theme-select" class="theme-select" aria-label="Escolher tema">
+          <option value="dark">◐ Escuro</option>
+          <option value="light">☀ Claro</option>
+          <option value="senai">◆ Azul SENAI</option>
+        </select>
+        <div class="user-chip"><span class="avatar">A</span> Administrador</div>
+      </div>
+    </header>
+    <section class="content">
+      {% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags|default:'success' }}">{{ message }}</div>{% endfor %}{% endif %}
+      {% block content %}{% endblock %}
+    </section>
+    <footer class="footer">Escola SENAI “Roberto Mange” · Gestão acadêmica</footer>
+  </main>
+</div>
+<script>
+(() => {
+  const selector = document.getElementById('theme-select');
+  const savedTheme = localStorage.getItem('senai-theme') || 'dark';
+  document.documentElement.dataset.theme = savedTheme;
+  selector.value = savedTheme;
+  selector.addEventListener('change', () => {
+    document.documentElement.dataset.theme = selector.value;
+    localStorage.setItem('senai-theme', selector.value);
+  });
+})();
+</script>
+<script>
+(() => {
+  const svg = document.getElementById('watermark-scene');
+  if (!svg) return;
+  const ns = 'http://www.w3.org/2000/svg';
+  const make = (name, attrs = {}) => {
+    const node = document.createElementNS(ns, name);
+    Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+    return node;
+  };
+  const gearShape = (radius, teeth = 12) => {
+    const points = [];
+    for (let tooth = 0; tooth < teeth; tooth += 1) {
+      [0.79, 0.79, 0.96, 0.96, 0.79, 0.79].forEach((scale, step) => {
+        const angle = ((tooth + step / 6) / teeth) * Math.PI * 2 - Math.PI / 2;
+        points.push(`${(Math.cos(angle) * radius * scale).toFixed(1)},${(Math.sin(angle) * radius * scale).toFixed(1)}`);
+      });
+    }
+    return `M${points.join('L')}Z`;
+  };
+  const colors = ['#f5a13f', '#39bfd0', '#88c447', '#f07858', '#9b70c9', '#e5c348'];
+  const words = [
+    { label: 'CONHECIMENTO', color: '#168d73', effect: 1 },
+    { label: 'SABEDORIA', color: '#367fc2', effect: 1 },
+    { label: 'RESPEITO', color: '#538e39', effect: 1 },
+    { label: 'DESOBEDIÊNCIA', color: '#bd4654', effect: -1 },
+    { label: 'FALTA DE FOCO', color: '#c16d32', effect: -1 },
+  ];
+  let frame = 0;
+
+  function drawScene() {
+    cancelAnimationFrame(frame);
+    const width = Math.max(320, window.innerWidth);
+    const height = Math.max(420, window.innerHeight);
+    const centerY = height * 0.51;
+    const base = Math.min(64, height * 0.095, Math.max(17, width * 0.055));
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    svg.replaceChildren();
+
+    const gears = make('g', { class: 'wm-gears' });
+    const main = [
+      [.065, 0, .88], [.155, -.35, .62], [.245, .2, .84], [.337, -.34, .68],
+      [.43, .16, 1.04], [.525, -.3, .66], [.617, .28, .9], [.71, -.28, .72], [.785, .12, .57],
+    ];
+    const satellites = [
+      [.105, -1.05, .34], [.2, 1.03, .32], [.29, -1.02, .31], [.385, .98, .33],
+      [.48, -1.08, .34], [.575, 1.02, .31], [.665, -1.04, .33], [.75, 1.02, .3],
+      [.12, .85, .24], [.31, .72, .22], [.5, .8, .24], [.69, .78, .23],
+    ];
+    const addGear = (xRatio, yOffset, size, index, small = false) => {
+      const radius = Math.max(small ? 5 : 10, base * size);
+      const positioned = make('g', {
+        transform: `translate(${(width * xRatio).toFixed(1)} ${(centerY + base * yOffset).toFixed(1)})`,
+      });
+      const group = make('g', {
+        class: 'wm-gear',
+        style: `--gear-speed:${small ? 8 + index % 5 : 13 + index % 8}s;--gear-direction:${index % 2 ? 'reverse' : 'normal'}`,
+      });
+      group.append(make('path', {
+        d: gearShape(radius), fill: colors[index % colors.length],
+        stroke: '#172b3b', 'stroke-width': Math.max(1.2, radius * .045), 'stroke-linejoin': 'round',
+      }));
+      group.append(make('circle', {
+        r: (radius * .48).toFixed(1), fill: 'var(--paper, #fff)', stroke: '#172b3b',
+        'stroke-width': Math.max(1, radius * .035),
+      }));
+      group.append(make('circle', {
+        r: (radius * .25).toFixed(1), fill: colors[(index + 2) % colors.length], stroke: '#172b3b',
+        'stroke-width': Math.max(1, radius * .03),
+      }));
+      positioned.append(group);
+      gears.append(positioned);
+    };
+    satellites.forEach((gear, index) => addGear(...gear, index + 10, true));
+    main.forEach((gear, index) => addGear(...gear, index));
+    svg.append(gears);
+
+    const brainX = width * .88;
+    const brainSize = Math.max(48, Math.min(106, base * 1.8));
+    const brain = make('g', { class: 'wm-brain', id: 'wm-brain' });
+    const brainArt = make('g', { transform: `translate(${brainX} ${centerY}) scale(${brainSize / 100})` });
+    brainArt.append(make('path', {
+      d: 'M0-43 C-12-58-34-54-38-35 C-55-35-63-18-54-4 C-67 9-57 30-41 30 C-35 49-16 53 0 40 Z',
+      fill: '#f59660', stroke: '#172b3b', 'stroke-width': 4, 'stroke-linejoin': 'round',
+    }));
+    brainArt.append(make('path', {
+      d: 'M0-43 C12-58 34-54 38-35 C55-35 63-18 54-4 C67 9 57 30 41 30 C35 49 16 53 0 40 Z',
+      fill: '#59c2d0', stroke: '#172b3b', 'stroke-width': 4, 'stroke-linejoin': 'round',
+    }));
+    brainArt.append(make('path', {
+      d: 'M0-43V40 M-34-27c12 0 14 8 12 17m-26 8c11-9 20-2 18 8m15-49c-12 5-12 15-5 21m31-5c-12-5-15-14-10-23m28 47c-9-9-19-5-21 5',
+      fill: 'none', stroke: '#173244', 'stroke-width': 3.3, 'stroke-linecap': 'round',
+    }));
+    const corePosition = make('g', { transform: 'translate(0 21)' });
+    const core = make('g', { class: 'wm-brain-core' });
+    core.append(make('path', { d: gearShape(24, 10), fill: '#f3bd55', stroke: '#172b3b', 'stroke-width': 3 }));
+    core.append(make('circle', { r: 9, fill: 'var(--paper, #fff)', stroke: '#172b3b', 'stroke-width': 2.5 }));
+    corePosition.append(core);
+    brainArt.append(corePosition);
+    brain.append(brainArt);
+    svg.append(brain);
+
+    const points = main.map(([x, y, size]) => ({ x: width * x, y: centerY + base * y, r: base * size }));
+    let route = `M${(width * .015).toFixed(1)} ${centerY.toFixed(1)}`;
+    points.forEach(({ x, y, r }) => {
+      route += ` C${(x - r * 1.2).toFixed(1)} ${(y - r * .55).toFixed(1)} ${(x - r * .5).toFixed(1)} ${(y - r * .86).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
+    });
+    route += ` C${(width * .83).toFixed(1)} ${(centerY + base * .12).toFixed(1)} ${(width * .86).toFixed(1)} ${centerY.toFixed(1)} ${(brainX - brainSize * .52).toFixed(1)} ${centerY.toFixed(1)}`;
+    const path = make('path', { d: route, class: 'wm-word-route', fill: 'none' });
+    svg.append(path);
+    const routeLength = path.getTotalLength();
+    const duration = Math.max(4500, Math.min(8000, width * 5));
+    const carriers = words.map((word, index) => {
+      const group = make('g', { class: `wm-carrier ${word.effect > 0 ? 'wm-positive' : 'wm-negative'}`, opacity: 0 });
+      const text = make('text', {
+        x: 0, y: 5, 'text-anchor': 'middle', 'font-size': Math.max(10, Math.min(15, width * .013)),
+        'font-family': 'Manrope, Segoe UI, sans-serif', 'font-weight': 800, 'letter-spacing': '.04em', fill: '#fff',
+      });
+      text.textContent = word.label;
+      const box = make('rect', {
+        x: -Math.max(35, word.label.length * Math.max(10, Math.min(15, width * .013)) * .28), y: -13,
+        width: Math.max(70, word.label.length * Math.max(10, Math.min(15, width * .013)) * .56), height: 26,
+        rx: 13, fill: word.color, stroke: '#fff', 'stroke-width': 1.3,
+      });
+      group.append(box, text);
+      svg.append(group);
+      return { group, effect: word.effect, index };
+    });
+
+    const start = performance.now();
+    const sequenceDuration = duration * words.length;
+    let lastArrival = 0;
+    let growth = 0;
+    const brainPulse = make('circle', {
+      class: 'wm-brain-pulse', cx: brainX, cy: centerY, r: brainSize * .65,
+      fill: 'none', stroke: '#f4c862', 'stroke-width': 3, opacity: 0,
+    });
+    svg.append(brainPulse);
+    function animate(now) {
+      const elapsed = now - start;
+      const sequenceCycle = Math.floor(elapsed / sequenceDuration);
+      const sequencePosition = elapsed % sequenceDuration;
+      const activeIndex = Math.floor(sequencePosition / duration);
+      const progress = (sequencePosition % duration) / duration;
+      carriers.forEach((item) => {
+        if (item.index !== activeIndex) {
+          item.group.setAttribute('opacity', '0');
+          return;
+        }
+        const point = path.getPointAtLength(routeLength * progress);
+        item.group.setAttribute('transform', `translate(${point.x.toFixed(1)} ${point.y.toFixed(1)})`);
+        const opacity = Math.min(1, progress * 8, (1 - progress) * 9);
+        item.group.setAttribute('opacity', String(opacity));
+      });
+      const arrivals = sequenceCycle * words.length + activeIndex;
+      if (arrivals > lastArrival && progress < .05) {
+        const arrivingWord = words[(arrivals - 1 + words.length) % words.length];
+        growth = Math.max(-3, Math.min(3, growth + arrivingWord.effect));
+        const scale = 1 + growth * .055;
+        brainArt.setAttribute('transform', `translate(${brainX} ${centerY}) scale(${(brainSize / 100 * scale).toFixed(3)})`);
+        brainPulse.setAttribute('opacity', '.9');
+        brainPulse.setAttribute('r', String(brainSize * .65 * scale));
+        window.setTimeout(() => brainPulse.setAttribute('opacity', '0'), 520);
+        lastArrival = arrivals;
+      }
+      frame = requestAnimationFrame(animate);
+    }
+    frame = requestAnimationFrame(animate);
+  }
+  drawScene();
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(drawScene, 160);
+  });
+})();
+</script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

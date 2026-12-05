@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Alunos{% endblock %}
+{% block crumb %}Alunos{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Cadastros</div><h1>Alunos</h1><p class="subtitle">Gerencie os alunos, contatos e endereços.</p></div><a class="btn btn-primary" href="{% url 'aluno_novo' %}">＋ Novo aluno</a></div>
+<div class="table-card">
+  <form class="toolbar" method="get"><div class="filters"><input class="search-input" type="search" name="busca" value="{{ busca }}" placeholder="Buscar aluno pelo nome"><button class="btn btn-light">Buscar</button>{% if busca %}<a class="btn btn-light" href="{% url 'alunos_lista' %}">Limpar</a>{% endif %}</div><span class="secondary-text">{{ pagina.paginator.count }} aluno(s)</span></form>
+  <div class="table-scroll"><table><thead><tr><th>Aluno</th><th>CPF</th><th>Município</th><th>Endereço</th><th>Código</th><th>Ações</th></tr></thead><tbody>
+  {% for a in pagina %}<tr>
+    <td><div class="person"><span class="mini-avatar">{{ a.nome|first|upper }}</span><div><div class="primary-text">{{ a.nome }}</div><div class="secondary-text">{{ a.email }}</div></div></div></td>
+    <td>{{ a.cpf_mascarado }}</td>
+    <td>{{ a.get_municipio_display }}</td>
+    <td>{% if a.endereco %}<div class="primary-text address-text">{{ a.endereco|truncatechars:42 }}</div><a class="map-link" href="{% url 'aluno_mapa' a.pk %}" target="_blank" rel="noopener">⌖ Ver no Google Maps</a>{% else %}<span class="secondary-text">Endereço não informado</span>{% endif %}</td>
+    <td><span class="code">{{ a.codigo_matricula }}</span></td>
+    <td><div class="actions"><a class="btn btn-ghost" href="{% url 'aluno_cursos' a.pk %}">Cursos</a><a class="btn btn-light" href="{% url 'aluno_editar' a.pk %}">Editar</a><form class="inline-form" method="post" action="{% url 'aluno_excluir' a.pk %}" onsubmit="return confirm('Excluir este aluno?')">{% csrf_token %}<button class="btn btn-danger">Excluir</button></form></div></td>
+  </tr>{% empty %}<tr><td colspan="6"><div class="empty"><div class="empty-icon">♙</div>Nenhum aluno encontrado.</div></td></tr>{% endfor %}
+  </tbody></table></div>
+  {% if pagina.paginator.num_pages > 1 %}<div class="pagination"><span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span><span>{% if pagina.has_previous %}<a href="?busca={{ busca|urlencode }}&page={{ pagina.previous_page_number }}">← Anterior</a>{% endif %}{% if pagina.has_next %}<a href="?busca={{ busca|urlencode }}&page={{ pagina.next_page_number }}">Próxima →</a>{% endif %}</span></div>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}Frequência{% endblock %}
+{% block crumb %}Frequência{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Presença por aula</div><h1>Frequência</h1><p class="subtitle">Registre as chamadas. A aprovação e o certificado consideram presença mínima de 75%.</p></div>
+</div>
+<section class="panel dashboard-panel attendance-create">
+  <div class="panel-head"><div><span class="dashboard-panel-kicker">NOVA CHAMADA</span><h2>Registrar aula</h2></div></div>
+  <form method="post" action="{% url 'frequencia_nova' %}" class="attendance-create-fields">
+    {% csrf_token %}
+    <label>Curso<select class="filter-select" name="curso" required><option value="">Selecione o curso</option>{% for curso in cursos %}<option value="{{ curso.pk }}">{{ curso.nome }}{% if curso.horario_turma %} · {{ curso.horario_turma }}{% endif %}</option>{% endfor %}</select></label>
+    <label>Data<input class="filter-select" type="date" name="data" value="{{ hoje|date:'Y-m-d' }}" required></label>
+    <label>Conteúdo da aula (opcional)<input class="search-input" type="text" name="conteudo" maxlength="255" placeholder="Ex.: Introdução a redes"></label>
+    <button class="btn btn-primary" type="submit">Criar chamada</button>
+  </form>
+</section>
+
+<section class="table-card attendance-history">
+  <div class="panel-head"><div><span class="dashboard-panel-kicker">HISTÓRICO</span><h2>Aulas e chamadas</h2></div><span class="secondary-text">{{ aulas|length }} aula(s)</span></div>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Data</th><th>Curso</th><th>Conteúdo</th><th>Chamada</th><th></th></tr></thead>
+    <tbody>
+      {% for aula in aulas %}<tr>
+        <td>{{ aula.data|date:'d/m/Y' }}</td><td>{{ aula.curso.nome }}</td><td>{{ aula.conteudo|default:'—' }}</td>
+        <td>{{ aula.marcadas }} / {{ aula.total_chamada }} marcadas</td>
+        <td><a class="btn btn-ghost" href="{% url 'frequencia_chamada' aula.pk %}">Abrir chamada →</a></td>
+      </tr>{% empty %}<tr><td colspan="5"><div class="empty">Nenhuma aula registrada. Crie uma chamada para iniciar o controle de presença.</div></td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

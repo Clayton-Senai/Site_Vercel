@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Certificado · {{ matricula.curso.nome }}{% endblock %}
+{% block crumb %}Certificado{% endblock %}
+{% block content %}
+<style>
+  .certificate-actions{display:flex;justify-content:flex-end;gap:10px;margin-bottom:16px}
+  .certificate-page{position:relative;isolation:isolate;overflow:hidden;width:min(100%,820px);min-height:1120px;margin:0 auto 28px;padding:34px;background:#f5f5f3;color:#1d2227;border:8px solid #d9d9d5;box-shadow:0 16px 48px #0007}
+  .certificate-page:before{content:"SENAI  ·  SÃO PAULO";position:absolute;z-index:-1;inset:0;display:grid;place-items:center;transform:rotate(-45deg);white-space:nowrap;font:800 68px Manrope,sans-serif;letter-spacing:8px;color:#e9e9e6;pointer-events:none}
+  .certificate-page:after{content:"";position:absolute;z-index:-1;inset:11px;border:1px solid #c6c9c9;pointer-events:none}
+  .certificate-inner{position:relative;min-height:1035px;border:1px solid #d2d5d5;padding:52px 68px;display:flex;flex-direction:column;align-items:center;text-align:center}
+  .certificate-official{width:100%;display:flex;justify-content:space-between;align-items:center;gap:22px;border-bottom:1px solid #aeb4b7;padding-bottom:20px;margin-bottom:38px;text-align:left}
+  .certificate-logo{width:138px;height:auto}
+  .certificate-institution{font-size:12px;font-weight:800;line-height:1.6;letter-spacing:.4px;text-align:center;flex:1}
+  .certificate-school{font-size:15px;font-weight:800;letter-spacing:1px;text-transform:uppercase;margin:0 0 36px}
+  .certificate-kicker{font-size:13px;font-weight:700;letter-spacing:3px;color:#5e6870;text-transform:uppercase;margin:0 0 5px}
+  .certificate-title{font:800 40px Georgia,serif;letter-spacing:3px;text-transform:uppercase;color:#252a2d;margin:0 0 45px}
+  .certificate-course{font:800 23px 'DM Sans',sans-serif;text-transform:uppercase;line-height:1.4;max-width:620px;margin:0 0 34px}
+  .certificate-copy{font:16px Georgia,serif;line-height:1.9;text-align:justify;color:#30383e;margin:0 0 14px}
+  .certificate-student{font:800 24px Georgia,serif;text-transform:uppercase;letter-spacing:.5px}
+  .certificate-meta{font-size:14px;line-height:1.8;text-align:left;color:#30383e;margin:0 0 8px}
+  .certificate-front-spacer{flex:1;min-height:32px}
+  .certificate-front-signatures{display:grid;grid-template-columns:1fr 1fr;gap:44px;width:100%;margin-top:40px}
+  .certificate-signature{border-top:1px solid #555f66;padding-top:9px;font-size:11px;line-height:1.5;color:#313a40}
+  .certificate-signature strong{display:block;text-transform:uppercase;letter-spacing:.6px}
+  .certificate-code{position:absolute;right:0;bottom:0;font-size:10px;color:#5c666c}
+  .certificate-back-head{width:100%;border-bottom:1px solid #aeb4b7;padding-bottom:17px;margin-bottom:24px;display:flex;align-items:center;justify-content:space-between;gap:20px;text-align:left}
+  .certificate-back-head .certificate-logo{width:105px}
+  .certificate-back-heading{font-size:13px;line-height:1.55;font-weight:800;text-transform:uppercase;letter-spacing:.7px}
+  .certificate-back-heading span{display:block;font-size:11px;color:#626e75;font-weight:600;letter-spacing:0;text-transform:none}
+  .certificate-back-title{font:800 25px Georgia,serif;text-transform:uppercase;letter-spacing:1px;margin:6px 0 12px}
+  .certificate-back-student{font-size:13px;color:#38434a;margin-bottom:20px}
+  .certificate-program{width:100%;text-align:left;margin:0 0 25px}
+  .certificate-program h2{font:800 12px 'DM Sans',sans-serif;text-transform:uppercase;letter-spacing:1.4px;color:#29353d;border-bottom:2px solid #9ba4a8;padding-bottom:8px;margin:0 0 12px}
+  .certificate-program ul{columns:2;column-gap:42px;padding-left:19px;margin:0;color:#303b42;font-size:13px;line-height:1.75}
+  .certificate-program li{break-inside:avoid;padding-left:3px;margin-bottom:4px}
+  .certificate-qr-block{display:flex;align-items:center;gap:22px;width:100%;padding:17px 0;border-top:1px solid #c6cbcc;border-bottom:1px solid #c6cbcc;text-align:left;margin:0 0 28px}
+  .certificate-qr{width:125px;height:125px;flex:none;background:#fff}
+  .certificate-qr-copy{font-size:13px;line-height:1.65;color:#303b42}
+  .certificate-qr-copy strong{display:block;font-size:14px;text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px}
+  .certificate-qr-url{font-size:10px;overflow-wrap:anywhere;color:#4f5f69}
+  .certificate-back-signatures{display:grid;grid-template-columns:1fr 1fr;gap:36px;width:100%;margin-top:0}
+  .certificate-back-signatures .certificate-signature{min-height:53px}
+  .certificate-location{font-size:11px;color:#58646b;margin-top:auto;padding-top:25px}
+  @media(max-width:700px){.certificate-page{min-height:900px;padding:13px;border-width:5px}.certificate-inner{min-height:850px;padding:34px 20px}.certificate-official{gap:10px;flex-direction:column;text-align:center;margin-bottom:25px}.certificate-institution{font-size:10px}.certificate-logo{width:110px}.certificate-school{font-size:12px;margin-bottom:28px}.certificate-title{font-size:32px;margin-bottom:30px}.certificate-course{font-size:19px}.certificate-front-signatures,.certificate-back-signatures{gap:20px}.certificate-program ul{columns:1}.certificate-qr{width:105px;height:105px}.certificate-qr-block{flex-direction:column;align-items:center;text-align:center;gap:12px}.certificate-qr-copy{width:100%;overflow-wrap:anywhere}.certificate-qr-copy strong{font-size:12px;overflow-wrap:anywhere}.certificate-back-heading{font-size:11px}}
+  @page{size:A4 portrait;margin:0}
+  @media print{html,body{background:#fff!important}.sidebar,.topbar,.footer,.certificate-actions,.page-head{display:none!important}.main,.content{display:block!important;width:auto!important;max-width:none!important;margin:0!important;padding:0!important;min-height:0!important;background:#fff!important}.certificate-page{width:210mm;height:297mm;min-height:297mm;margin:0;padding:8mm;border:0;box-shadow:none;break-after:page;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}.certificate-page:last-child{break-after:auto;page-break-after:auto}.certificate-page:after{inset:9mm}.certificate-inner{height:281mm;min-height:0;padding:11mm 16mm}.certificate-official{margin-bottom:11mm}.certificate-title{font-size:34pt}.certificate-course{font-size:19pt}.certificate-copy{font-size:12pt}.certificate-student{font-size:19pt}.certificate-program ul{font-size:10pt;line-height:1.65}.certificate-qr{width:32mm;height:32mm}.certificate-qr-block{margin-bottom:8mm}.certificate-back-signatures{gap:15mm}.certificate-location{padding-top:6mm}}
+</style>
+<div class="page-head"><div><div class="eyebrow">Conclusão de curso</div><h1>Certificado frente e verso</h1><p class="subtitle">Use impressão frente e verso, virando pela borda longa.</p></div></div>
+<div class="certificate-actions"><a class="btn btn-light" href="{% url 'matriculas_lista' %}">Voltar às matrículas</a><button class="btn btn-primary" type="button" onclick="window.print()">Imprimir frente e verso</button></div>
+
+<article class="certificate-page certificate-front" aria-label="Frente do certificado">
+  <div class="certificate-inner">
+    <header class="certificate-official">
+      <img class="certificate-logo" src="{% static 'senai-fiesp-logo.png' %}" alt="Logo SENAI · FIESP · SESI · IRS">
+      <div class="certificate-institution">SERVIÇO NACIONAL DE APRENDIZAGEM INDUSTRIAL<br>DEPARTAMENTO REGIONAL DE SÃO PAULO</div>
+      <div aria-hidden="true" style="width:48px;height:48px;flex:none;display:grid;place-items:center;border:1px solid #899399;border-radius:50%;font:700 16px Georgia,serif;color:#59666d">SP</div>
+    </header>
+    <p class="certificate-school">Escola SENAI Roberto Mange</p>
+    <p class="certificate-kicker">Certificado de</p>
+    <h1 class="certificate-title">Conclusão</h1>
+    <p class="certificate-course">{{ matricula.curso.nome }}</p>
+    <p class="certificate-copy">Certificamos que <strong class="certificate-student">{{ matricula.aluno.nome }}</strong>, portador(a) do código de matrícula <strong>{{ matricula.aluno.codigo_matricula }}</strong>, concluiu com aproveitamento o curso acima identificado, com carga horária de <strong>{{ matricula.curso.carga_horaria }} horas</strong> e presença mínima igual ou superior a <strong>75%</strong>.</p>
+    <p class="certificate-copy">{% if matricula.curso.professor_responsavel %}Sob a orientação de <strong>{{ matricula.curso.professor_responsavel }}</strong>, {% endif %}com conclusão registrada em <strong>{{ matricula.data_conclusao|date:'d/m/Y' }}</strong>.</p>
+    <div class="certificate-front-spacer"></div>
+    <div class="certificate-front-signatures">
+      <div class="certificate-signature"><strong>Direção escolar</strong>Escola SENAI Roberto Mange</div>
+      <div class="certificate-signature"><strong>Coordenação pedagógica</strong>Escola SENAI Roberto Mange</div>
+    </div>
+    <span class="certificate-code">{{ certificado_codigo }}</span>
+  </div>
+</article>
+
+<article class="certificate-page certificate-back" aria-label="Verso do certificado">
+  <div class="certificate-inner">
+    <header class="certificate-back-head">
+      <img class="certificate-logo" src="{% static 'senai-fiesp-logo.png' %}" alt="Logo SENAI · FIESP · SESI · IRS">
+      <div class="certificate-back-heading">Escola SENAI Roberto Mange<span>Registro acadêmico · Certificado {{ certificado_codigo }}</span></div>
+    </header>
+    <h1 class="certificate-back-title">Registro de conclusão</h1>
+    <p class="certificate-back-student"><strong>Aluno(a):</strong> {{ matricula.aluno.nome }} &nbsp; · &nbsp; <strong>Curso:</strong> {{ matricula.curso.nome }} &nbsp; · &nbsp; <strong>Presença mínima:</strong> Atingida (≥75%)</p>
+    <section class="certificate-program">
+      <h2>Conteúdo programático</h2>
+      {% if topicos %}<ul>{% for topico in topicos %}<li>{{ topico }}</li>{% endfor %}</ul>{% else %}<p>Conteúdo programático não informado para este curso.</p>{% endif %}
+    </section>
+    <section class="certificate-qr-block" aria-label="Consulta de autenticidade">
+      <img class="certificate-qr" src="{{ qr_data_uri }}" alt="QR code para consultar autenticidade do certificado">
+      <div class="certificate-qr-copy"><strong>Consulte a autenticidade</strong>Leia este QR code com a câmera do celular para abrir a consulta oficial deste certificado.<br><span class="certificate-qr-url">{{ url_consulta }}</span></div>
+    </section>
+    <div class="certificate-back-signatures">
+      <div class="certificate-signature"><strong>Assinatura da direção</strong>Escola SENAI Roberto Mange</div>
+      <div class="certificate-signature"><strong>Assinatura do(a) docente</strong>{{ matricula.curso.professor_responsavel|default:'Professor(a) responsável' }}</div>
+    </div>
+    <p class="certificate-location">Campinas · São Paulo · Conclusão registrada em {{ matricula.data_conclusao|date:'d/m/Y' }}</p>
+  </div>
+</article>
+{% endblock %}
